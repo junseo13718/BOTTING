@@ -3,6 +3,7 @@ import discord
 from discord.ext import commands
 from dotenv import load_dotenv
 import random
+from PIL import Image, ImageDraw, ImageFont
 
 load_dotenv()
 
@@ -14,6 +15,54 @@ intents = discord.Intents.default()
 intents.message_content = True
 
 bot = commands.Bot(command_prefix='!', intents=intents)
+
+ASCII_CHARS = "@%#*+=-:."
+
+def text_to_ascii(text, font_path, font_size=50, output_width=80, scale=0.45):
+   font = ImageFont.truetype(font_path, font_size)
+
+
+
+
+   temp_img = Image.new("L", (1, 1), 255)
+   temp_draw = ImageDraw.Draw(temp_img)
+
+
+
+
+   bbox = temp_draw.textbbox((0, 0), text, font=font)
+
+
+
+
+   text_width = bbox[2] - bbox[0]
+   text_height = bbox[3] - bbox[1]
+
+   img = Image.new("L", (text_width + 30, text_height + 30), 255)
+   draw = ImageDraw.Draw(img)
+
+   draw.text((15, 15), text, font=font, fill=0)
+
+   new_width = output_width
+   new_height = int(img.height / img.width * new_width * scale)
+
+   if new_height < 1:
+       new_height = 1
+
+   img = img.resize((new_width, new_height))
+
+   pixels = img.getdata()
+   ascii_text = ""
+
+
+   for i, pixel in enumerate(pixels):
+       index = pixel * (len(ASCII_CHARS) - 1) // 255
+       ascii_text += ASCII_CHARS[index]
+
+
+       if (i + 1) % new_width == 0:
+           ascii_text += "\n"
+   return ascii_text
 
 @bot.event
 async def on_ready():
@@ -71,6 +120,17 @@ async def on_message(message):
 async def ping(ctx):
     await ctx.send("pong")
 
+@bot.command()
+
+async def logo(ctx, *, text):
+    if len(text) > 6:
+        await ctx.send("6글자 이하로 작성해주세요.")
+        return
+
+    font_path = "C/Windows/fonts/malgun.ttf"
+
+    ascii_logo = text_to_ascii(text, font_path)
+    await ctx.send(f"'''{ascii_logo}'''")
 @bot.command()
 async def hello(ctx):
     await ctx.send("hello")
